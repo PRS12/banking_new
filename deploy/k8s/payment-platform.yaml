@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-platform-api
+  labels:
+    app.kubernetes.io/name: payment-platform
+    app.kubernetes.io/component: api
+spec:
+  replicas: 6
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: payment-platform
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: payment-platform
+        app.kubernetes.io/component: api
+      annotations:
+        sidecar.istio.io/inject: "true"
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: payment-platform
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: registry.bank.example.com/payments/payment-platform:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PAYMENT__REGION
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['topology.kubernetes.io/region']
+            - name: PAYMENT__DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: payment-platform-secrets
+                  key: database-url
+            - name: PAYMENT__REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: payment-platform-secrets
+                  key: redis-url
+            - name: PAYMENT__KAFKA_BROKERS
+              value: redpanda.payments.svc.cluster.local:9092
+            - name: PAYMENT__OIDC_ISSUER
+              value: https://idp.bank.example.com/realms/payments
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2"
+              memory: "1Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-platform-api
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: payment-platform
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

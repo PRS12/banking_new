@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package bank.payment.v1;
+
+service PaymentOrchestrationService {
+  rpc CreatePayment(CreatePaymentRequest) returns (PaymentResponse);
+  rpc GetPayment(GetPaymentRequest) returns (PaymentResponse);
+}
+
+message CreatePaymentRequest {
+  string idempotency_key = 1;
+  string customer_ref = 2;
+  string use_case = 3;
+  string preferred_rail = 4;
+  Party debtor = 5;
+  Party creditor = 6;
+  Money value = 7;
+  string purpose_code = 8;
+  optional string merchant_ref = 9;
+  optional string qr_ref = 10;
+  optional string remittance_info = 11;
+}
+
+message GetPaymentRequest {
+  string payment_id = 1;
+}
+
+message PaymentResponse {
+  string payment_id = 1;
+  string status = 2;
+  optional string rail_reference = 3;
+  optional string ledger_transaction_id = 4;
+  optional string failure_code = 5;
+}
+
+message Party {
+  string party_id = 1;
+  optional string bank_account_ref = 2;
+  optional string vpa = 3;
+  optional string wallet_address = 4;
+  string country = 5;
+  string kyc_profile_ref = 6;
+}
+
+message Money {
+  string amount = 1;
+  string currency = 2;
+}

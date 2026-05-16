@@ -1,0 +1,24 @@
+image:
+  repository: registry.bank.example.com/payments/payment-platform
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 6
+
+env:
+  region: ap-south-1
+  kafkaBrokers: redpanda.payments.svc.cluster.local:9092
+  oidcIssuer: https://idp.bank.example.com/realms/payments
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault

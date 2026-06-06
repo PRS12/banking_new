@@ -1,0 +1,20 @@
+name: deploy
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "escrow-v*"
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t escrow-backend:${GITHUB_SHA} ./escrow-app/backend
+      - name: Build frontend image
+        run: docker build -t escrow-frontend:${GITHUB_SHA} ./escrow-app/frontend

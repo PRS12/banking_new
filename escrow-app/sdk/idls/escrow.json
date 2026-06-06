@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0",
+  "name": "escrow",
+  "instructions": [
+    {
+      "name": "makeOffer",
+      "accounts": [],
+      "args": [
+        { "name": "offerId", "type": "u64" },
+        { "name": "amount", "type": "u64" },
+        { "name": "expiryTs", "type": "i64" }
+      ]
+    },
+    { "name": "takeOffer", "accounts": [], "args": [] },
+    { "name": "refundOffer", "accounts": [], "args": [] }
+  ]
+}
